@@ -1,3 +1,4 @@
+// Champion Telegram bot — deploy with Workers Builds.
 {
   "name": "champion-bot",
   "main": "worker.js",
