@@ -5,16 +5,28 @@ async function tg(env,method,body){
  const res=await fetch("https://api.telegram.org/bot"+env.BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
  const data=await res.json();if(!res.ok||!data.ok)throw Error("Telegram API rejected");return data.result;
 }
+function extractAnswer(result){
+ const candidates=[result,result?.result,result?.response,result?.result?.response];
+ for(const item of candidates){
+ const options=[typeof item==="string"?item:null,item?.choices?.[0]?.message?.content,item?.response,item?.output_text];
+ for(const value of options){
+ if(typeof value==="string"&&value.trim())return value.trim();
+ if(Array.isArray(value)){const t=value.filter(x=>x?.type==="text"||x?.type==="output_text").map(x=>typeof x.text==="string"?x.text:"").join("").trim();if(t)return t;}
+ }
+ }
+ return "";
+}
 async function reply(env,m){
  const text=(m.text||"").trim();let answer;
  if(/^\/(start|help)(?:\s|$)/.test(text)){
  answer="🏆 Чемпион AI — фитнес-тренер.\n\nЗадай вопрос о тренировках, питании или восстановлении. Пока бот не хранит историю. Текст вопросов передаётся Cloudflare AI; не отправляй конфиденциальную информацию.";
  }else if(!text){answer="Пока поддерживаются только текстовые сообщения."}
  else{try{
- const result=await env.AI.run(MODEL,{messages:[{role:"system",content:"Ты Чемпион AI. Отвечай на русском, помогай с фитнесом здоровым взрослым. Не выдумывай данные пользователя, не обещай хранение истории. Уточняй опыт, цели и ограничения. Не ставь диагнозы, не рекомендуй экстремальные диеты и опасные нагрузки."},{role:"user",content:text.slice(0,2000)}],max_tokens:700});
- const output=result.response??result.choices?.[0]?.message?.content;
- answer=typeof output==="string"&&output.trim()?output.trim():"Не удалось получить ответ.";
- }catch{answer="ИИ временно недоступен. Возможна ошибка сервиса или исчерпание бесплатной квоты."}}
+ const result=await env.AI.run(MODEL,{messages:[{role:"system",content:"Ты Чемпион AI. Отвечай на русском, помогай с фитнесом здоровым взрослым. Не выдумывай данные пользователя, не обещай хранение истории. Уточняй опыт, цели и ограничения. Не ставь диагнозы, не рекомендуй экстремальные диеты и опасные нагрузки."},{role:"user",content:text.slice(0,2000)}],max_completion_tokens:1000,chat_template_kwargs:{enable_thinking:false},stream:false});
+ const output=extractAnswer(result);
+ if(!output)console.warn("AI empty output",JSON.stringify({keys:Object.keys(result||{}),finish:result?.choices?.[0]?.finish_reason??result?.result?.choices?.[0]?.finish_reason??null}));
+ answer=output||"Нейросеть вернула пустой ответ. Попробуй ещё раз (AI 0.2).";
+ }catch(e){console.warn("AI request failed",String(e?.name||"Error"),typeof e?.code==="number"?e.code:"");answer="ИИ временно недоступен. Возможна ошибка сервиса или исчерпание бесплатной квоты (AI 0.2)."}}
  await tg(env,"sendMessage",{chat_id:m.chat.id,text:answer.slice(0,4000)});
 }
 export default {async fetch(request,env,ctx){
@@ -28,7 +40,7 @@ export default {async fetch(request,env,ctx){
  return plain("Telegram успешно подключён!");
  }catch{return plain("Не удалось подключить Telegram. Проверь токен и секрет.",502);}
  }
- if(path!=="/webhook")return plain("Champion AI is online");
+ if(path!=="/webhook")return plain("Champion AI 0.2 is online");
  if(request.method!=="POST"||!env.WEBHOOK_SECRET||request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET)return plain("Forbidden",403);
  if(!env.BOT_TOKEN)return plain("Not configured",503);
  let update;try{update=await request.json()}catch{return plain("Bad request",400)}
