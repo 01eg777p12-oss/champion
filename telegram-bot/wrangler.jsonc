@@ -7,5 +7,12 @@
   "keep_vars": true,
   "ai": {
     "binding": "AI"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "champion-memory",
+      "database_id": "c58e526b-8d8a-4468-90ca-2b7fba75330a"
+    }
+  ]
 }
