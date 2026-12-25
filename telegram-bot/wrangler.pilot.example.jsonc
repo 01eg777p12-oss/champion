@@ -1,0 +1,18 @@
+// Copy to wrangler.pilot.jsonc locally; use a SEPARATE test Worker and databases.
+// No real ID or secret is supplied in this file. Never deploy placeholders.
+{
+  "name": "champion-bot-pilot",
+  "main": "worker.pilot.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "ai": { "binding": "AI" },
+  "vars": {
+    "COMMERCE_ENABLED": "0",
+    "PUBLIC_BASE_URL": "https://champion-bot-pilot.REPLACE.workers.dev"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "champion-pilot-fitness", "database_id": "REPLACE_WITH_TEST_FITNESS_DATABASE_ID" },
+    { "binding": "COMMERCE_DB", "database_name": "champion-pilot-commerce", "database_id": "REPLACE_WITH_TEST_COMMERCE_DATABASE_ID" }
+  ]
+}
